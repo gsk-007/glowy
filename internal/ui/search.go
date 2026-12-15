@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/glowy/cli/internal/config"
 )
 
@@ -54,6 +55,13 @@ func FindMatches(lines []string, query string) []SearchMatch {
 // HighlightMatchesInLine highlights all case-insensitive occurrences of query in a single ANSI line,
 // including matches that span across multiple ANSI style boundaries.
 func HighlightMatchesInLine(line string, query string, theme *config.UITheme) string {
+	return HighlightMatchesInLineWithActive(line, query, -1, theme)
+}
+
+// HighlightMatchesInLineWithActive highlights all occurrences of query in a single ANSI line,
+// using SearchHighlightActive for the span starting at activeMatchStart (when >= 0) and the
+// subtle SearchHighlight style for all other matches.
+func HighlightMatchesInLineWithActive(line string, query string, activeMatchStart int, theme *config.UITheme) string {
 	q := strings.TrimSpace(query)
 	if q == "" {
 		return line
@@ -163,7 +171,11 @@ func HighlightMatchesInLine(line string, query string, theme *config.UITheme) st
 			hlEndLocal := hlEndPlain - tokStartPlain
 			if hlEndLocal > localIdx {
 				matched := tok.text[localIdx:hlEndLocal]
-				result.WriteString(theme.SearchHighlight.Render(matched))
+				style := theme.SearchHighlight
+				if activeMatchStart >= 0 && mStart == activeMatchStart {
+					style = theme.SearchHighlightActive
+				}
+				result.WriteString(style.Render(matched))
 				if currentANSI.Len() > 0 {
 					result.WriteString(currentANSI.String())
 				}
@@ -173,4 +185,32 @@ func HighlightMatchesInLine(line string, query string, theme *config.UITheme) st
 	}
 
 	return result.String()
+}
+
+// MarkActiveSearchLine places a subtle accent bar on column 0 of the active search line
+// when column 0 is a leading space, preserving line width, active ANSI styles, and never overwriting text or digits.
+func MarkActiveSearchLine(line string, theme *config.UITheme) string {
+	locs := ansiPattern.FindAllStringIndex(line, -1)
+	locIdx := 0
+	var activeANSI strings.Builder
+	i := 0
+	for i < len(line) {
+		if locIdx < len(locs) && i == locs[locIdx][0] {
+			seq := line[locs[locIdx][0]:locs[locIdx][1]]
+			if seq == "\x1b[0m" || seq == "\x1b[m" {
+				activeANSI.Reset()
+			} else {
+				activeANSI.WriteString(seq)
+			}
+			i = locs[locIdx][1]
+			locIdx++
+			continue
+		}
+		if line[i] != ' ' {
+			return line
+		}
+		marker := theme.Cursor.Background(lipgloss.Color(theme.Scheme.Background)).Render("▎")
+		return line[:i] + marker + activeANSI.String() + line[i+1:]
+	}
+	return line
 }

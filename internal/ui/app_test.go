@@ -78,28 +78,33 @@ func TestAppFolderModeControls(t *testing.T) {
 		t.Fatalf("expected SortMode='name', got %s", app.Browser.SortMode)
 	}
 
-	// 4. Filter '/' + arrow navigation while filtering
+	// 4. Filter '/' + live typing + arrow navigation + single-Enter open clears filter for return
 	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
 	app = model.(AppModel)
 	if !app.Browser.Filtering {
 		t.Fatalf("expected Filtering=true after '/'")
 	}
-	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyDown})
+	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'b'}})
 	app = model.(AppModel)
-	if app.Browser.Cursor != 1 {
-		t.Fatalf("expected arrow down to move cursor to 1 while filtering, got %d", app.Browser.Cursor)
-	}
-	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	app = model.(AppModel)
-	if app.Browser.Filtering {
-		t.Fatalf("expected Esc to exit filtering")
+	if len(app.Browser.DisplayedFiles) != 1 || app.Browser.DisplayedFiles[0].Name != "b.md" {
+		t.Fatalf("expected live filter to narrow to b.md, got %+v", app.Browser.DisplayedFiles)
 	}
 
-	// 5. Open file with Enter -> toggle 'r'/'l' -> return with 'b' -> verify state preserved
+	// Single Enter while filtering opens the highlighted file directly and clears filter
 	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	app = model.(AppModel)
 	if app.State != StatePager || app.Pager == nil {
-		t.Fatalf("expected StatePager after Enter on file")
+		t.Fatalf("expected single Enter while filtering to open file in StatePager")
+	}
+	if app.Browser.Filtering || app.Browser.FilterInput.Value() != "" || len(app.Browser.DisplayedFiles) != 2 {
+		t.Fatalf("expected selecting a file to clear filter and restore full folder list, got filtering=%v val=%q len=%d", app.Browser.Filtering, app.Browser.FilterInput.Value(), len(app.Browser.DisplayedFiles))
+	}
+
+	// 5. Toggle raw ('r') and line numbers ('l') -> return with 'b' -> open another file -> mode resets to formatted
+	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	app = model.(AppModel)
+	if app.Pager.Mode != "raw" {
+		t.Fatalf("expected 'r' to toggle pager into raw mode, got %s", app.Pager.Mode)
 	}
 	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'L'}})
 	app = model.(AppModel)
@@ -108,7 +113,14 @@ func TestAppFolderModeControls(t *testing.T) {
 	}
 	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'B'}})
 	app = model.(AppModel)
-	if app.State != StateBrowser || app.Pager != nil || !app.LineNumbers {
-		t.Fatalf("expected 'B' to return cleanly to browser preserving LineNumbers=true, got state=%v pager=%v ln=%v", app.State, app.Pager, app.LineNumbers)
+	if app.State != StateBrowser || app.Pager != nil || !app.LineNumbers || app.DefaultMode != "formatted" {
+		t.Fatalf("expected 'B' to return to browser keeping DefaultMode=formatted and LineNumbers=true, got state=%v pager=%v mode=%s ln=%v", app.State, app.Pager, app.DefaultMode, app.LineNumbers)
+	}
+
+	// Re-open file from browser: must open in formatted mode, not raw
+	model, _ = app.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	app = model.(AppModel)
+	if app.State != StatePager || app.Pager == nil || app.Pager.Mode != "formatted" {
+		t.Fatalf("expected newly opened file to default to formatted mode, got state=%v mode=%v", app.State, app.Pager.Mode)
 	}
 }

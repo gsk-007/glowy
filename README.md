@@ -186,8 +186,8 @@ glowy themes
       "border": "#1E3A5F",
       "statusBarBg": "#0D1526",
       "statusBarFg": "#BAE6FD",
-      "searchHighlightBg": "#FACC15",
-      "searchHighlightFg": "#000000",
+      "searchHighlightBg": "#1E3A5F",
+      "searchHighlightFg": "#E2E8F0",
       "markdown": {
         "h1": "#22D3EE",
         "h2": "#34D399",
@@ -208,8 +208,8 @@ glowy themes
       "border": "#1E293B",
       "statusBarBg": "#0F1115",
       "statusBarFg": "#94A3B8",
-      "searchHighlightBg": "#EAB308",
-      "searchHighlightFg": "#000000",
+      "searchHighlightBg": "#2B4C7E",
+      "searchHighlightFg": "#F1F5F9",
       "markdown": {
         "h1": "#38BDF8",
         "h2": "#34D399",
@@ -230,8 +230,8 @@ glowy themes
       "border": "#93C5FD",
       "statusBarBg": "#EAF2FF",
       "statusBarFg": "#1E3A8A",
-      "searchHighlightBg": "#FDE047",
-      "searchHighlightFg": "#000000",
+      "searchHighlightBg": "#DBEAFE",
+      "searchHighlightFg": "#0F172A",
       "markdown": {
         "h1": "#0066FF",
         "h2": "#00A878",
@@ -252,8 +252,8 @@ glowy themes
       "border": "#E2E8F0",
       "statusBarBg": "#F1F5F9",
       "statusBarFg": "#475569",
-      "searchHighlightBg": "#FDE047",
-      "searchHighlightFg": "#000000",
+      "searchHighlightBg": "#DBEAFE",
+      "searchHighlightFg": "#1E293B",
       "markdown": {
         "h1": "#0284C7",
         "h2": "#059669",

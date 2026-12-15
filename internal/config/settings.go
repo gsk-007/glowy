@@ -54,8 +54,8 @@ func DefaultSlateDark() Scheme {
 		Border:              "#1E293B",
 		StatusBarBg:         "#0F1115",
 		StatusBarFg:         "#94A3B8",
-		SearchHighlightBg:   "#EAB308",
-		SearchHighlightFg:   "#000000",
+		SearchHighlightBg:   "#2B4C7E",
+		SearchHighlightFg:   "#F1F5F9",
 		Markdown: MarkdownColors{
 			H1:           "#38BDF8",
 			H2:           "#34D399",
@@ -80,8 +80,8 @@ func DefaultObsidianGlow() Scheme {
 		Border:              "#1E3A5F",
 		StatusBarBg:         "#0D1526",
 		StatusBarFg:         "#BAE6FD",
-		SearchHighlightBg:   "#FACC15",
-		SearchHighlightFg:   "#000000",
+		SearchHighlightBg:   "#1E3A5F",
+		SearchHighlightFg:   "#E2E8F0",
 		Markdown: MarkdownColors{
 			H1:           "#22D3EE",
 			H2:           "#34D399",
@@ -106,8 +106,8 @@ func DefaultPaperLight() Scheme {
 		Border:              "#E2E8F0",
 		StatusBarBg:         "#F1F5F9",
 		StatusBarFg:         "#475569",
-		SearchHighlightBg:   "#FDE047",
-		SearchHighlightFg:   "#000000",
+		SearchHighlightBg:   "#DBEAFE",
+		SearchHighlightFg:   "#1E293B",
 		Markdown: MarkdownColors{
 			H1:           "#0284C7",
 			H2:           "#059669",
@@ -132,8 +132,8 @@ func DefaultCrystalLight() Scheme {
 		Border:              "#93C5FD",
 		StatusBarBg:         "#EAF2FF",
 		StatusBarFg:         "#1E3A8A",
-		SearchHighlightBg:   "#FDE047",
-		SearchHighlightFg:   "#000000",
+		SearchHighlightBg:   "#DBEAFE",
+		SearchHighlightFg:   "#0F172A",
 		Markdown: MarkdownColors{
 			H1:           "#0066FF",
 			H2:           "#00A878",
@@ -241,6 +241,11 @@ func LoadConfig() (*Config, error) {
 		merged := make([]Scheme, 0, len(defaults)+len(custom))
 		for _, def := range defaults {
 			if existing, ok := byName[strings.ToLower(def.Name)]; ok {
+				// Upgrade legacy harsh yellow defaults on built-in schemes to the subtle search palette.
+				if isLegacyYellowSearch(existing.SearchHighlightBg, existing.SearchHighlightFg) {
+					existing.SearchHighlightBg = def.SearchHighlightBg
+					existing.SearchHighlightFg = def.SearchHighlightFg
+				}
 				merged = append(merged, existing)
 			} else {
 				merged = append(merged, def)
@@ -260,6 +265,14 @@ func LoadConfig() (*Config, error) {
 	}
 
 	return &cfg, nil
+}
+
+func isLegacyYellowSearch(bg, fg string) bool {
+	if !strings.EqualFold(strings.TrimSpace(fg), "#000000") {
+		return false
+	}
+	b := strings.ToUpper(strings.TrimSpace(bg))
+	return b == "#EAB308" || b == "#FACC15" || b == "#FDE047"
 }
 
 // GetScheme returns the scheme matching name (case-insensitive) or the default scheme.

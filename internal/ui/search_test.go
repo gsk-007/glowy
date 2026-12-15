@@ -81,3 +81,40 @@ func TestSearchHighlightAnsiEscapeSafety(t *testing.T) {
 	}
 }
 
+func TestSearchActiveMatchAndTracker(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	theme := config.NewUITheme(config.DefaultObsidianGlow())
+	line := "  foo bar foo baz"
+	matches := FindMatches([]string{line}, "foo")
+	if len(matches) != 2 {
+		t.Fatalf("expected 2 matches, got %d", len(matches))
+	}
+
+	hlFirst := HighlightMatchesInLineWithActive(line, "foo", matches[0].StartCol, theme)
+	hlSecond := HighlightMatchesInLineWithActive(line, "foo", matches[1].StartCol, theme)
+	if hlFirst == hlSecond {
+		t.Fatalf("expected active highlight to differ between match 0 and match 1")
+	}
+
+	marked := MarkActiveSearchLine(hlFirst, theme)
+	if !strings.Contains(StripANSI(marked), "▎ foo") {
+		t.Fatalf("expected leading space replaced by active line marker '▎', got %q", StripANSI(marked))
+	}
+	if lipgloss.Width(marked) != lipgloss.Width(hlFirst) {
+		t.Fatalf("expected active line marker to preserve line width (%d != %d)", lipgloss.Width(marked), lipgloss.Width(hlFirst))
+	}
+
+	// Leading space inside a styled gutter must preserve gutter color after '▎'
+	gutterLine := "\x1b[38;2;110;133;183m 7 │ \x1b[0mfoo"
+	markedGutter := MarkActiveSearchLine(gutterLine, theme)
+	if !strings.Contains(markedGutter, "\x1b[38;2;110;133;183m7 │ ") {
+		t.Fatalf("expected gutter ANSI style preserved after active line marker, got %q", markedGutter)
+	}
+
+	// Digit at col 0 must not be overwritten
+	numLine := "100 │ foo"
+	if got := MarkActiveSearchLine(numLine, theme); got != numLine {
+		t.Fatalf("expected line starting with digit to remain unchanged, got %q", got)
+	}
+}
+

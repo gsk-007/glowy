@@ -147,9 +147,31 @@ func (m *PagerModel) applySearchHighlight() {
 		m.CurrentMatchIdx = -1
 	}
 
+	m.renderSearchHighlights()
+}
+
+func (m *PagerModel) renderSearchHighlights() {
+	if m.Rendered == nil {
+		return
+	}
+
+	activeLine := -1
+	activeCol := -1
+	if m.CurrentMatchIdx >= 0 && m.CurrentMatchIdx < len(m.SearchMatches) {
+		activeLine = m.SearchMatches[m.CurrentMatchIdx].LineIndex
+		activeCol = m.SearchMatches[m.CurrentMatchIdx].StartCol
+	}
+
 	highlighted := make([]string, len(m.Rendered.Lines))
 	for i, line := range m.Rendered.Lines {
-		hl := HighlightMatchesInLine(line, m.SearchQuery, m.Theme)
+		matchStart := -1
+		if i == activeLine {
+			matchStart = activeCol
+		}
+		hl := HighlightMatchesInLineWithActive(line, m.SearchQuery, matchStart, m.Theme)
+		if i == activeLine {
+			hl = MarkActiveSearchLine(hl, m.Theme)
+		}
 		highlighted[i] = render.ApplyLineBackground(hl, m.Width, m.Theme.Scheme.Background)
 	}
 
@@ -264,9 +286,9 @@ func (m PagerModel) Update(msg tea.Msg) (PagerModel, tea.Cmd) {
 				m.Searching = false
 				m.SearchInput.Blur()
 				m.SearchQuery = strings.TrimSpace(m.SearchInput.Value())
+				m.CurrentMatchIdx = 0
 				m.applySearchHighlight()
 				if len(m.SearchMatches) > 0 {
-					m.CurrentMatchIdx = 0
 					m.scrollToMatch(m.CurrentMatchIdx)
 				}
 				return m, nil
@@ -333,6 +355,7 @@ func (m PagerModel) Update(msg tea.Msg) (PagerModel, tea.Cmd) {
 		case "n":
 			if len(m.SearchMatches) > 0 {
 				m.CurrentMatchIdx = (m.CurrentMatchIdx + 1) % len(m.SearchMatches)
+				m.renderSearchHighlights()
 				m.scrollToMatch(m.CurrentMatchIdx)
 			}
 
@@ -342,6 +365,7 @@ func (m PagerModel) Update(msg tea.Msg) (PagerModel, tea.Cmd) {
 				if m.CurrentMatchIdx < 0 {
 					m.CurrentMatchIdx = len(m.SearchMatches) - 1
 				}
+				m.renderSearchHighlights()
 				m.scrollToMatch(m.CurrentMatchIdx)
 			}
 

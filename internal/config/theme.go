@@ -51,7 +51,8 @@ type UITheme struct {
 
 	Gutter lipgloss.Style
 
-	SearchHighlight lipgloss.Style
+	SearchHighlight       lipgloss.Style
+	SearchHighlightActive lipgloss.Style
 }
 
 func stringPtr(s string) *string {
@@ -270,7 +271,7 @@ func NewUITheme(s Scheme) *UITheme {
 			Background(bg),
 
 		BrowserMatch: lipgloss.NewStyle().
-			Foreground(shBg).
+			Foreground(cursor).
 			Bold(true),
 
 		PagerHeader: lipgloss.NewStyle().
@@ -331,7 +332,12 @@ func NewUITheme(s Scheme) *UITheme {
 
 		SearchHighlight: lipgloss.NewStyle().
 			Background(shBg).
-			Foreground(shFg).
-			Bold(true),
+			Foreground(shFg),
+
+		SearchHighlightActive: lipgloss.NewStyle().
+			Background(cursor).
+			Foreground(bg).
+			Bold(true).
+			Underline(true),
 	}
 }

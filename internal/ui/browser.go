@@ -156,6 +156,11 @@ func (m BrowserModel) Update(msg tea.Msg) (BrowserModel, tea.Cmd) {
 			case "enter":
 				m.Filtering = false
 				m.FilterInput.Blur()
+				if len(m.DisplayedFiles) > 0 && m.Cursor >= 0 && m.Cursor < len(m.DisplayedFiles) {
+					selected := m.DisplayedFiles[m.Cursor]
+					m.SelectedFile = &selected
+					m.clearFilterKeepSelection(selected)
+				}
 				return m, nil
 			case "up":
 				if m.Cursor > 0 {
@@ -168,6 +173,31 @@ func (m BrowserModel) Update(msg tea.Msg) (BrowserModel, tea.Cmd) {
 					m.Cursor++
 					m.adjustScroll()
 				}
+				return m, nil
+			case "pgup":
+				pageSize := (m.Height - 2) / 6
+				if pageSize < 1 {
+					pageSize = 2
+				}
+				m.Cursor -= pageSize
+				if m.Cursor < 0 {
+					m.Cursor = 0
+				}
+				m.adjustScroll()
+				return m, nil
+			case "pgdown":
+				pageSize := (m.Height - 2) / 6
+				if pageSize < 1 {
+					pageSize = 2
+				}
+				m.Cursor += pageSize
+				if m.Cursor >= len(m.DisplayedFiles) {
+					m.Cursor = len(m.DisplayedFiles) - 1
+				}
+				if m.Cursor < 0 {
+					m.Cursor = 0
+				}
+				m.adjustScroll()
 				return m, nil
 			default:
 				m.FilterInput, cmd = m.FilterInput.Update(msg)
@@ -249,12 +279,28 @@ func (m BrowserModel) Update(msg tea.Msg) (BrowserModel, tea.Cmd) {
 			if len(m.DisplayedFiles) > 0 && m.Cursor >= 0 && m.Cursor < len(m.DisplayedFiles) {
 				selected := m.DisplayedFiles[m.Cursor]
 				m.SelectedFile = &selected
+				m.clearFilterKeepSelection(selected)
 				return m, nil
 			}
 		}
 	}
 
 	return m, nil
+}
+
+func (m *BrowserModel) clearFilterKeepSelection(selected discovery.MarkdownFile) {
+	if m.FilterInput.Value() == "" {
+		return
+	}
+	m.FilterInput.Reset()
+	m.applyFilterAndSort()
+	for i, f := range m.DisplayedFiles {
+		if f.Path == selected.Path && f.RelativePath == selected.RelativePath {
+			m.Cursor = i
+			m.adjustScroll()
+			break
+		}
+	}
 }
 
 func (m BrowserModel) View() string {

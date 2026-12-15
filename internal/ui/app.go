@@ -222,7 +222,6 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.DirectPager {
 				return m, tea.Quit
 			}
-			m.DefaultMode = m.Pager.Mode
 			m.LineNumbers = m.Pager.LineNumbers
 			m.State = StateBrowser
 			m.Browser.SelectedFile = nil
